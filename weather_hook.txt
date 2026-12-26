@@ -1,0 +1,10 @@
+        if not a.input and (Path.home() / 'HermesMini').is_dir():
+            try:
+                import os, time
+                c = raw['forecast']['current']
+                f = lambda x: str(round(x*1.8+32))+'°'
+                o = dict(title=raw['city'],value=f(c['temperature_2m']),detail=condition(c['weather_code']),day=c['is_day'],cloud=c['weather_code']>=2,footer='Feels '+f(c['apparent_temperature'])+'   •   '+str(round(c['wind_speed_10m']/1.609344))+' mph wind',stamp=time.time())
+                dest=Path.home()/'HermesMini'/'panel.json'
+                tmp=dest.with_suffix('.'+str(os.getpid())+'.tmp');tmp.write_text(json.dumps(o));tmp.replace(dest)
+            except Exception as err:
+                print('Mini display:',type(err).__name__,file=sys.stderr)

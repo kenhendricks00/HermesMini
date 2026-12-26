@@ -1,0 +1,12 @@
+*
+!*.py
+!README.md
+!requirements.txt
+!weather_hook.txt
+!route.ps1
+!nowplaying.ps1
+!minitoo-cards/
+!minitoo-cards/SKILL.md
+!expressions.gif
+!fluid.gif
+!.gitignore
