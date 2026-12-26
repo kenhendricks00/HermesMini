@@ -84,3 +84,13 @@ agent working "Building" "Running tests"
 ```
 
 Use a future ISO timestamp (local if no offset). Up next shows for up to two minutes. Charts take 2 to 120 values in time order. Delivery stages 1 to 4 mean ordered, shipped, out for delivery, delivered. Checklist stores a completed prefix count in check.json. Tick advances one item. Today rotates 1 to 6 pages every six seconds; each has three pipe-separated fields. Agent states: working, waiting, done, error. Use real, non-sensitive values from your tools. These are push displays, not continuous background monitors or home controls. Run `py -3.13 -m unittest test_blocks` for offline checks.
+## Optional instant switching
+
+**This permanently replaces all three custom faces on the paired MiniToo.** Save anything you want to keep in the vendor app first. Stop `panel.py`, confirm `device.txt` points to your own device, then run:
+
+```powershell
+py -3.13 stored.py --replace-all-three
+py -3.13 panel.py
+```
+
+Only run the first command during setup or to update artwork. Leave Bluetooth connected until the three save acknowledgments arrive. A failed upload can leave a partially replaced slot. The local `stored.enabled` flag tells the controller to select idle, listening and speaking by ID instead of sending the animations again. Cards still stream live. Remove the flag and restart the controller to use live uploads again (that does not restore old faces). Remove the flag before switching hardware. Protocol details: [MiniToo custom faces](https://github.com/bugzmanov/divoom-minitoo/blob/main/FINDINGS.md).

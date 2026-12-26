@@ -3,7 +3,7 @@ from pathlib import Path
 from PIL import Image,ImageFont,ImageDraw
 from mini import packet,upload
 from expressions import build
-import device, minigui, blocks
+import device, minigui, blocks, stored
 root=Path(__file__).resolve().parent
 card=root/'panel.json'
 def picture(o):
@@ -46,7 +46,8 @@ def run():
  import msvcrt
  lock=open(root/'panel.lock','a+b');msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
  if (root/'voice_state.py').exists():threading.Thread(target=monitor,daemon=True).start()
- frames={k:build(k) for k in ('idle','listening','speaking')};b=None;last=None;until=0;stamp=0;delay=1;hold=0;talk=0
+ use_slots=(root/'stored.enabled').exists()
+ frames={} if use_slots else {k:build(k) for k in ('idle','listening','speaking')};b=None;last=None;until=0;stamp=0;delay=1;hold=0;talk=0
  while not (root/'panel.stop').exists():
   now=time.time()
   if voice!='idle':hold=now+2
@@ -66,8 +67,14 @@ def run():
    state=('timer',count['value'],count['detail'])
   if last!=state:
    try:
-    if b is None:b=connect()
-    print(state[0],flush=True);upload(b,'fluid',encode(picture(count)) if state[0]=='timer' else data if state[0]=='card' else frames[state[0]]);last=state;delay=1
+    if b is None:
+     b=connect()
+     if use_slots:uid=stored.identify(b)
+    if use_slots and state[0] in stored.names:
+     print('selected',state[0],stored.select(b,uid,state[0]),flush=True)
+    else:
+     print(state[0],flush=True);upload(b,'fluid',encode(picture(count)) if state[0]=='timer' else data if state[0]=='card' else frames[state[0]])
+    last=state;delay=1
    except OSError as ex:
     print(type(ex).__name__,flush=True)
     if b:b.close()
