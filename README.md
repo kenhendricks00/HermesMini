@@ -94,3 +94,8 @@ py -3.13 panel.py
 ```
 
 Only run the first command during setup or to update artwork. Leave Bluetooth connected until the three save acknowledgments arrive. A failed upload can leave a partially replaced slot. The local `stored.enabled` flag tells the controller to select idle, listening and speaking by ID instead of sending the animations again. Cards still stream live. Remove the flag and restart the controller to use live uploads again (that does not restore old faces). Remove the flag before switching hardware. Protocol details: [MiniToo custom faces](https://github.com/bugzmanov/divoom-minitoo/blob/main/FINDINGS.md).
+## Sleep mode
+
+After ten minutes without a card, visual timer or detected Desktop voice session, the eyes close and breathe under floating Zs. The dim loop uploads once and plays on the device. A new card or Desktop voice activity wakes the display. The panel does not listen for a wake phrase itself. The sleep upload may briefly delay a wake during transfer. Stored faces remain intact.
+
+Optional: create an empty `peek.enabled` file beside `panel.py` and restart the panel to react to a sudden loud peak with one open eye. This reads the Windows Divoom capture level meter while asleep, not audio samples. It does not trigger voice and may require an already active capture endpoint. Delete the file and restart to disable. Off by default.
