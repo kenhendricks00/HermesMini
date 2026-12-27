@@ -99,3 +99,13 @@ Only run the first command during setup or to update artwork. Leave Bluetooth co
 After ten minutes without a card, visual timer or detected Desktop voice session, the eyes close and breathe under floating Zs. The dim loop uploads once and plays on the device. A new card or Desktop voice activity wakes the display. The panel does not listen for a wake phrase itself. The sleep upload may briefly delay a wake during transfer. Stored faces remain intact.
 
 Optional: create an empty `peek.enabled` file beside `panel.py` and restart the panel to react to a sudden loud peak with one open eye. This reads the Windows Divoom capture level meter while asleep, not audio samples. It does not trigger voice and may require an already active capture endpoint. Delete the file and restart to disable. Off by default.
+
+## Morning cards, alarms and voice
+
+- The first voice session between 5 am and noon local time requests Today in the background. Use `python morning.py --show` for a manual check. Set `MINI_LAT` and `MINI_LON` to approximate local coordinates before starting the panel to enable weather (sent to Open-Meteo). Calendar uses your signed-in Hermes CLI with Google Calendar connected. Only the next event time is displayed. Missing sources are skipped.
+- `python minigui.py timer 10 Test` starts a countdown. At zero the face pulses and the chime repeats about every three seconds, rising to a capped level. Use `python minigui.py dismiss` to stop it. Cutoff is one minute after expiry. Sound requires the exact Divoom USB output on Windows and pauses during detected speech. No fallback to default speakers. Keep the panel running.
+- Wake uses the stored listening face directly. `python restart_panel.py` reloads the panel on Windows.
+
+### Optional MiniToo Echo Guard
+
+Copy `desktop-plugins/mini-echo-guard` into your Hermes home under `desktop-plugins` and start a fresh GPT Live call. This local plugin wraps the renderer microphone request, skipping only the optional raw interruption tap when the primary Divoom Audio track already has echo cancellation. It does not record audio. Server-side interruptions remain available, but local interruption timing may change. Tested on Windows Desktop 2026.8587.2368.0; other renderer hashes or call positions bypass the workaround. Remove the plugin folder and relaunch Desktop to undo.

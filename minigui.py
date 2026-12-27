@@ -54,17 +54,28 @@ def render(o):
  else:
   text(14,65,o['value'],86,292);text(16,166,o['detail'],31,288);d.line((16,205,304,205),fill='#314862',width=2);text(16,217,o['footer'],23,288,a)
  return im.resize((160,128),Image.Resampling.LANCZOS)
+def deadline():
+ try:
+  v=json.loads(timer.read_text());end=v['end']
+  if type(end) not in (float,int) or not 0<=end<32503680000:return None
+  if not isinstance(v['name'],str):return None
+  if 'id' in v and (not isinstance(v['id'],str) or not v['id']):return None
+  return v
+ except (OSError,ValueError,KeyError,TypeError):return None
 def countdown(now):
- if not timer.exists():return None
- v=json.loads(timer.read_text());n=math.ceil(v['end']-now)
- if n<=-12:return None
- return dict(title='Timer',kind='timer',value=clock(max(0,n)),detail=v['name'] if n>0 else 'Time is up!',footer='Ends '+time.strftime('%I:%M:%S %p',time.localtime(v['end'])))
+ v=deadline()
+ if not v or now>=v['end']:return None
+ return dict(title='Timer',kind='timer',value=clock(math.ceil(v['end']-now)),detail=v['name'],footer='Ends '+time.strftime('%I:%M:%S %p',time.localtime(v['end'])))
 def main(cmd,*args):
- from panel import send
  if cmd=='timer':
-  seconds=int(args[0]);assert 1<=seconds<=86400
-  put(timer,dict(end=time.time()+seconds,name=' '.join(args[1:]) or 'Counting down'));return
- if cmd=='cancel':timer.unlink(missing_ok=True);return
+  from uuid import uuid4
+  seconds=int(args[0])
+  if not 1<=seconds<=86400:raise ValueError('Timer must be 1–86400 seconds')
+  put(timer,dict(id=uuid4().hex,end=time.time()+seconds,name=' '.join(args[1:]) or 'Counting down'));return
+ if cmd in ('cancel','dismiss'):
+  import alarm
+  alarm.dismiss();return
+ from panel import send
  if cmd=='system':o=stats()
  elif cmd=='music':o=music()
  elif cmd=='score':

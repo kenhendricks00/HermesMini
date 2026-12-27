@@ -3,7 +3,7 @@ from pathlib import Path
 from PIL import Image,ImageFont,ImageDraw
 from mini import packet,upload
 from expressions import build
-import device, minigui, blocks, stored, sleepy
+import device, minigui, blocks, stored, sleepy, morning
 root=Path(__file__).resolve().parent
 card=root/'panel.json'
 def picture(o):
@@ -43,23 +43,29 @@ def monitor():
  while True:
   voice=voice_state.state();time.sleep(.22)
 def run(*, preview_sleep=False):
- import msvcrt
+ import msvcrt, alarm
  lock=open(root/'panel.lock','a+b');msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
  if (root/'voice_state.py').exists():threading.Thread(target=monitor,daemon=True).start()
  use_slots=(root/'stored.enabled').exists()
  frames={} if use_slots else {k:build(k) for k in ('idle','listening','speaking')};b=None;last=None;until=0;stamp=0;delay=1;hold=0;talk=0
- rest=sleepy.Rest()
+ rest=sleepy.Rest();wake=morning.Wake();auto=False
  if preview_sleep:rest.last-=600
  meter=sleepy.level if (root/'peek.enabled').exists() else None
  while not (root/'panel.stop').exists():
   now=time.time()
+  wake.step(voice,now)
   if voice!='idle':hold=now+2
   if voice=='speaking':talk=now+1.5
   if card.exists() and card.stat().st_mtime>stamp:
    stamp=card.stat().st_mtime
    try:
-    o=json.loads(card.read_text());data=encode(picture(o));until=o['stamp']+blocks.duration(o)
+    auto=False;o=json.loads(card.read_text());data=encode(picture(o));until=o['stamp']+blocks.duration(o)
    except Exception:until=0
+  ringing=alarm.poll(now,speaking=voice=='speaking')
+  if not ringing and now>=until:
+   brief=wake.take(now)
+   if brief:
+    o=brief;auto=True;until=o['stamp']+blocks.duration(o);data=encode(picture(o))
   state=('card',stamp) if now<until else ('speaking' if now<talk else 'listening' if now<hold else 'idle',0)
   if now<until and o.get('kind') in ('today','next'):
    state=('card',stamp,blocks.page(o,now))
@@ -68,21 +74,26 @@ def run(*, preview_sleep=False):
   except (ValueError,KeyError,OSError):count=None
   if count and (now>=until or count['value']=='0:00'):
    state=('timer',count['value'],count['detail'])
+  if ringing:state=('alarm',ringing)
   state=rest.choose(state,time.monotonic(),meter)
   if last!=state:
    try:
     if b is None:
      b=connect()
      if use_slots:uid=stored.identify(b)
-    if state[0] in ('sleep','peek'):
+    if state[0] =='alarm':
+     print(state[0],flush=True);upload(b,'fluid',alarm.animation())
+    elif state[0] in ('sleep','peek'):
      print(state[0],flush=True);upload(b,'fluid',sleepy.animation(state[0]=='peek'))
     elif use_slots and state[0] in stored.names:
      print('selected',state[0],stored.select(b,uid,state[0]),flush=True)
     else:
      print(state[0],flush=True);upload(b,'fluid',encode(picture(count)) if state[0]=='timer' else data if state[0]=='card' else frames[state[0]])
+    if state[0]=='card' and auto:wake.mark()
     last=state;delay=1
    except OSError as ex:
-    print(type(ex).__name__,flush=True)
+    import traceback
+    print(time.strftime("%H:%M:%S"),type(ex).__name__,[(f.name,f.lineno) for f in traceback.extract_tb(ex.__traceback__)],flush=True)
     if b:b.close()
     b=None;time.sleep(delay);delay=min(delay*2,15)
   time.sleep(.15)
